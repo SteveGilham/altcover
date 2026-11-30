@@ -654,6 +654,26 @@ module Targets =
 
   let preClean =
     (fun () ->
+      let directories =
+        Directory.EnumerateDirectories(
+          nugetCache,
+          "altco*",
+          SearchOption.TopDirectoryOnly
+        )
+
+      let d2 =
+        Seq.collect
+          (fun d ->
+            Directory.EnumerateDirectories(d, "*pre*", SearchOption.TopDirectoryOnly))
+          directories
+
+      let tidyTestVersions s =
+        printfn "Deleting %s" s
+        Shell.cleanDir s
+        Directory.Delete(s, true)
+
+      d2 |> Seq.iter tidyTestVersions
+
       // ("." |> Information.shortlog).Substring 9 |> printfn "%A"
       // dir -Recurse *ssemblyAttributes.cs | % { del -Force $_.FullName }
       !!"**/*ssemblyAttributes.cs"
