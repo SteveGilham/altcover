@@ -1526,4 +1526,3 @@ module internal Runner =
 
       CommandLine.reportErrors "Collection" false
       value
-
