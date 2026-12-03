@@ -189,6 +189,8 @@ module internal Runner =
   let mutable internal summaryFormat =
     SummaryFormat.Default
 
+  let mutable internal isTest = false
+
   let internal init () =
     CommandLine.verbosity <- 0
     CommandLine.error <- []
@@ -205,6 +207,7 @@ module internal Runner =
     output <- None
     summaryFormat <- Default
     summary.Clear() |> ignore
+    isTest <- false
 
   [<SuppressMessage("Gendarme.Rules.Smells",
                     "RelaxedAvoidCodeDuplicatedInSameClassRule",
@@ -804,7 +807,7 @@ module internal Runner =
              CommandLine.error <-
                CommandLine.Format.Local("MultiplesNotAllowed", "--threshold")
                :: CommandLine.error
-           else
+           else if not isTest then
              threshold <- t))
       ("c|cobertura=",
        (fun x ->

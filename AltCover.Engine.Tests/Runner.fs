@@ -2261,6 +2261,53 @@ module Runner =
       Console.SetError saved
       Output.verbose <- ignore
 
+  [<Test>]
+  let TestErrorResponseIsAsExpected () =
+    Runner.init ()
+    let saved = Console.Error
+
+    try
+      use stderr = new StringWriter()
+      Console.SetError stderr
+      let unique = Guid.NewGuid().ToString()
+
+      let returnCode =
+        AltCover.Main.main false [| "TeSt"; "-r"; unique |]
+
+      Assert.That(returnCode, Is.EqualTo 255)
+
+      let result =
+        stderr.ToString().Replace("\r\n", "\n")
+
+      let expected =
+        "\"TeSt\" \"-r\" \""
+        + unique
+        + "\"\n"
+        + "--recorderDirectory : Directory "
+        + unique
+        + " not found\n"
+        + "Error - usage is:\n"
+        + Usage.usageText
+        + "\nor\n"
+        + Usage.runnerText
+        + "\nor\n"
+        + "  ImportModule               Prints out the PowerShell script to import the\n"
+        + "                               associated PowerShell module\n"
+        + "or\n"
+        + "  Version                    Prints out the AltCover build version\n"
+        + "or, for the global tool only\n"
+        + "  TargetsPath                Prints out the path to the 'altcover.global.targets' file\n"
+        + "                               (as the tool cannot be 'dotnet add'ed to the project).\n"
+        + "                               The 'altcover.global.props' file is present in the same directory\n"
+
+      Assert.That(
+        result.Replace("\r\n", "\n").Replace("\u200b", String.Empty),
+        Is.EqualTo(expected.Replace("\r\n", "\n"))
+      )
+    finally
+      Console.SetError saved
+      Output.verbose <- ignore
+
   let synchronized = Object()
 
   [<Test>]

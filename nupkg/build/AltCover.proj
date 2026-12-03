@@ -260,7 +260,7 @@
       <AltCoverTestingPlatformArguments Condition="'$(UseAppHost)' != 'true'">exec &quot;$(AltCoverTestingPlatformDirectory)$(TargetFileName)&quot;$(RunArguments.Substring($(AltCoverTestingPlatformEntry.Length)))</AltCoverTestingPlatformArguments>
       <AltCoverTestingPlatformLcov>$([System.Text.RegularExpressions.Regex]::Replace('$(AltCoverLcovReport)', '(\\+)$', '$1$1'))</AltCoverTestingPlatformLcov>
       <AltCoverTestingPlatformCobertura>$([System.Text.RegularExpressions.Regex]::Replace('$(AltCoverCobertura)', '(\\+)$', '$1$1'))</AltCoverTestingPlatformCobertura>
-      <AltCoverTestingPlatformOptions>Runner -r &quot;$(AltCoverTestingPlatformDirectory.TrimEnd('\').TrimEnd('/'))&quot; -x &quot;$(AltCoverTestingPlatformCommand)&quot;</AltCoverTestingPlatformOptions>
+      <AltCoverTestingPlatformOptions>Test -r &quot;$(AltCoverTestingPlatformDirectory.TrimEnd('\').TrimEnd('/'))&quot; -x &quot;$(AltCoverTestingPlatformCommand)&quot;</AltCoverTestingPlatformOptions>
       <AltCoverTestingPlatformOptions Condition="'$(AltCoverVerbosity)' == 'Verbose' OR $([System.String]::Equals('$(AltCoverVerbosity)', '4'))">$(AltCoverTestingPlatformOptions) --verbose</AltCoverTestingPlatformOptions>
       <AltCoverTestingPlatformOptions Condition="'$(AltCoverVerbosity)' == 'Warning' OR $([System.String]::Equals('$(AltCoverVerbosity)', '2'))">$(AltCoverTestingPlatformOptions) -q</AltCoverTestingPlatformOptions>
       <AltCoverTestingPlatformOptions Condition="'$(AltCoverVerbosity)' == 'Error' OR $([System.String]::Equals('$(AltCoverVerbosity)', '1'))">$(AltCoverTestingPlatformOptions) -q -q</AltCoverTestingPlatformOptions>

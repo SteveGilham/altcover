@@ -531,6 +531,7 @@ module ExpectoMain =
       Tests.Runner.ShouldProcessTrailingArguments, "Runner.ShouldProcessTrailingArguments"
       Tests.Runner.ShouldNoOp, "Runner.ShouldNoOp"
       Tests.Runner.ErrorResponseIsAsExpected, "Runner.ErrorResponseIsAsExpected"
+      Tests.Runner.TestErrorResponseIsAsExpected, "Runner.TestErrorResponseIsAsExpected"
       Tests.Runner.ShouldGetStringConstants, "Runner.ShouldGetStringConstants"
       Tests.Runner.ShouldProcessPayload, "Runner.ShouldProcessPayload"
       Tests.Runner.WriteJsonLeavesExpectedTraces, "Runner.WriteJsonLeavesExpectedTraces"
