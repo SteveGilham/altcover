@@ -154,6 +154,8 @@ Destinations for user level output at various levels of success.  `Echo` is for 
 command line and usage warninings only.
 
 ```
+    [<NoComparison;
+      NoEquality>]
     type LoggingOptions =
       | Primitive of Primitive.LoggingOptions
       | Abstract of Abstract.ILoggingOptions

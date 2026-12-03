@@ -10,8 +10,6 @@ public abstract class DirectoryPaths : IEquatable<DirectoryPaths>, IStructuralEq
 
 | name | description |
 | --- | --- |
-| static [get_NoDirectories](TypeSafe.DirectoryPaths/get_NoDirectories-apidoc)() |  |
-| static [NewDirectoryPaths](TypeSafe.DirectoryPaths/NewDirectoryPaths-apidoc)(…) |  |
 | [AsStrings](TypeSafe.DirectoryPaths/AsStrings-apidoc)() | Returns the strings to use in the command line |
 | class [DirectoryPaths](TypeSafe.DirectoryPaths.DirectoryPaths-apidoc) | A type-safe collection |
 | static class [Tags](TypeSafe.DirectoryPaths.Tags-apidoc) |  |
