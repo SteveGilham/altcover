@@ -6367,10 +6367,23 @@ module Targets =
           Does.Contain "AltCover does not collect coverage for issue270 (net11.0)"
         )
 
+        let builder =
+          skippedOutput
+          |> Seq.fold
+            (fun (b: StringBuilder) (c: char) ->
+              if (int c) > 31 && (int c) < 128 then
+                b.Append c
+              else
+                b.Append("\u" + (int c).ToString("x4")))
+            (StringBuilder())
+
+        let so = builder.ToString()
+        printfn "**%s**" so
+
         [ "net10.0"; "net11.0" ]
         |> List.iter (fun tfm ->
           Assert.That(
-            skippedOutput,
+            so,
             Does.Match(
               @"[\\/]"
               + tfm.Replace(".", @"\.")
