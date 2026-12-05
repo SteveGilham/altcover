@@ -6367,10 +6367,17 @@ module Targets =
           Does.Contain "AltCover does not collect coverage for issue270 (net11.0)"
         )
 
+        // clear escape sequences around "passed" for regex matching
+        let so =
+          skippedOutput
+            .Replace("\u001b[32m", String.Empty)
+            .Replace("\u001b[m", String.Empty)
+        // Running tests from /home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net10.0/issue270.dll (net10.0|x64)\u000a\u001b[m/home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net11.0/issue270.dll (net11.0|x64) \u001b[32mpassed\u001b[m [\u001b[32m+2\u001b[m/\u001b[31mx0\u001b[m/\u001b[33m?0\u001b[m] \u001b[90m(411ms)\u001b[m\u000a\u001b[m/home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net10.0/issue270.dll (net10.0|x64) \u001b[32mpassed\u001b[m [\u001b[32m+2\u001b[m/\u001b[31mx0\u001b[m/\u001b[33m?0\u001b[m] \u001b[90m(521ms)\u001b[m\u000a\u000a
+
         [ "net10.0"; "net11.0" ]
         |> List.iter (fun tfm ->
           Assert.That(
-            skippedOutput,
+            so,
             Does.Match(
               @"[\\/]"
               + tfm.Replace(".", @"\.")
