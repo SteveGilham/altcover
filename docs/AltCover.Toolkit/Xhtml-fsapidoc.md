@@ -7,6 +7,7 @@ namespace AltCover
 ## module `Xhtml`
 ```
 
+  [<RequireQualifiedAccess>]
   module Xhtml = begin
     val ConvertToBarChart :
       document:System.Xml.Linq.XDocument -> System.Xml.Linq.XDocument

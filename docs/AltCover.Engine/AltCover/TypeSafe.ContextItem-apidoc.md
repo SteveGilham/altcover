@@ -10,11 +10,6 @@ public abstract class ContextItem : IEquatable<ContextItem>, IStructuralEquatabl
 
 | name | description |
 | --- | --- |
-| static [NewAttributeKind](TypeSafe.ContextItem/NewAttributeKind-apidoc)(…) |  |
-| static [NewAttributeName](TypeSafe.ContextItem/NewAttributeName-apidoc)(…) |  |
-| static [NewCaller](TypeSafe.ContextItem/NewCaller-apidoc)(…) |  |
-| static [NewCallerName](TypeSafe.ContextItem/NewCallerName-apidoc)(…) |  |
-| static [NewTimeItem](TypeSafe.ContextItem/NewTimeItem-apidoc)(…) |  |
 | [AsString](TypeSafe.ContextItem/AsString-apidoc)() | Returns the string to use in the command line |
 | class [AttributeKind](TypeSafe.ContextItem.AttributeKind-apidoc) | A method-level attribute type |
 | class [AttributeName](TypeSafe.ContextItem.AttributeName-apidoc) | A method-level attribute name |

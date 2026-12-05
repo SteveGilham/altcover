@@ -10,7 +10,6 @@ public sealed class CommandArgument : IEquatable<CommandArgument>, IStructuralEq
 
 | name | description |
 | --- | --- |
-| static [NewCommandArgument](TypeSafe.CommandArgument/NewCommandArgument-apidoc)(…) |  |
 | [AsString](TypeSafe.CommandArgument/AsString-apidoc)() | Returns the string to be used in the effective command line |
 
 ## See Also

@@ -10,8 +10,6 @@ public abstract class Context : IEquatable<Context>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [get_NoContext](TypeSafe.Context/get_NoContext-apidoc)() |  |
-| static [NewContext](TypeSafe.Context/NewContext-apidoc)(…) |  |
 | [AsStrings](TypeSafe.Context/AsStrings-apidoc)() | Returns the strings to use in the command line |
 | class [Context](TypeSafe.Context.Context-apidoc) | A type-safe collection |
 | static class [Tags](TypeSafe.Context.Tags-apidoc) |  |

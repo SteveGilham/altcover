@@ -11,8 +11,6 @@ public abstract class LoggingOptions
 | name | description |
 | --- | --- |
 | static [Create](AltCover.LoggingOptions/Create-apidoc)() | Returns a pure sink (all input ignored) instance |
-| static [NewAbstract](AltCover.LoggingOptions/NewAbstract-apidoc)(…) |  |
-| static [NewPrimitive](AltCover.LoggingOptions/NewPrimitive-apidoc)(…) |  |
 | static [Translate](AltCover.LoggingOptions/Translate-apidoc)(…) | Translates a C# style interface to the corresponding F# type |
 | [Echo](AltCover.LoggingOptions/Echo-apidoc) { get; } | Sink for command line/usage messages |
 | [Error](AltCover.LoggingOptions/Error-apidoc) { get; } | Sink for error messages |
