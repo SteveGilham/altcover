@@ -807,7 +807,7 @@ module internal Runner =
              CommandLine.error <-
                CommandLine.Format.Local("MultiplesNotAllowed", "--threshold")
                :: CommandLine.error
-           else if not isTest then
+           else
              threshold <- t))
       ("c|cobertura=",
        (fun x ->
@@ -975,7 +975,8 @@ module internal Runner =
           CommandLine.processTrailingArguments
             rest
             (DirectoryInfo(Option.get workingDirectory)))
-        255
+        // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+        (if isTest then 5 else 255)
         true
 
     let internal runProcess report (payload: string list -> int) (args: string list) =
@@ -1446,7 +1447,11 @@ module internal Runner =
       if (code > 0 && result = 0 && code <> result) then
         CommandLine.writeErrorResourceWithFormatItems f [| code :> obj; t :> obj |]
 
-      code
+      // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+      if (isTest && code <> 0) then
+        14
+      else
+        code
 
   // "Public"
   let internal doCoverage arguments options1 =
@@ -1466,8 +1471,8 @@ module internal Runner =
         { Intro = intro
           Options = options1
           Options2 = options }
-
-      255
+      // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+      (if isTest then 5 else 255)
     | Right(rest, _) ->
       CommandLine.applyVerbosity ()
 
@@ -1524,7 +1529,8 @@ module internal Runner =
               Zip.openUpdateReport format (Option.defaultValue report output) zipped
 
             J.doSummaries document format result)
-          255
+          // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+          (if isTest then 5 else 255)
           true
 
       CommandLine.reportErrors "Collection" false

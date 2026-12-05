@@ -6384,27 +6384,23 @@ module Targets =
         let (low, lowOutput) =
           run270 [ "-p:AltCoverThreshold=100" ]
 
-        Assert.That(
-          low,
-          Is.EqualTo 0,
-          "MTP coverage does not support thresholding"
-        )
+        Assert.That(low, Is.EqualTo 14, "MTP coverage below the threshold should fail")
 
-        //[ "net10.0"; "net11.0" ]
-        //|> List.iter (fun tfm ->
-        //  assertVisits tfm
+        [ "net10.0"; "net11.0" ]
+        |> List.iter (fun tfm ->
+          assertVisits tfm
 
-        //  Assert.That(
-        //    lowOutput,
-        //    Does.Match(
-        //      @"[\\/]"
-        //      + tfm.Replace(".", @"\.")
-        //      + @"[\\/]issue270\.dll \([^)]*\) failed"
-        //    ),
-        //    tfm + " should fail"
-        //  ))
+          Assert.That(
+            lowOutput,
+            Does.Match(
+              @"[\\/]"
+              + tfm.Replace(".", @"\.")
+              + @"[\\/]issue270\.dll \([^)]*\) failed"
+            ),
+            tfm + " should fail"
+          ))
 
-        //Assert.That(lowOutput, Does.Contain "below the threshold of 100%")
+        Assert.That(lowOutput, Does.Contain "below the threshold of 100%")
 
         clean270 ()
 

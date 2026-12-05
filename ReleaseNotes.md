@@ -10,7 +10,7 @@ read the FAQ : https://github.com/SteveGilham/altcover/wiki/FAQ
   * Only the default launch of the test application is supported: the apphost, or `dotnet exec` of the target path when `UseAppHost` is `false`. Arguments after the target path are kept. For any other `RunCommand` or `RunArguments` (for example a .NET Framework target), AltCover writes a warning and the tests of that target framework run without coverage.
   * `/p:AltCoverInPlace=true` is not yet supported. With a supported launch, it stops the run with an error.
   * `/p:AltCoverFailFast` and `/p:AltCoverShowSummary` have no effect. `/p:AltCoverVerbosity` sets the output of `AltCover Runner`, which `dotnet test` shows when a test application fails. At the default `Info`, it includes the command line of the test application and the coverage summary.
-  * `/p:AltCoverThreshold` is ignored; the Microsoft Testing Platform return code is always passed out to the build infrastructure
+  * `/p:AltCoverThreshold` is modified so that the appropriate Microsoft Testing Platform return code is always passed out to the build infrastructure
   * `dotnet test --list-tests` also runs under `AltCover Runner`. It overwrites the coverage report with the coverage of the discovery run.
   * `dotnet test --test-modules` does not build the project, so AltCover does not run.
   * `dotnet run /p:AltCover=true` on such a project also runs it under `AltCover 

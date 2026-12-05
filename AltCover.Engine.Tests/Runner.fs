@@ -2274,7 +2274,8 @@ module Runner =
       let returnCode =
         AltCover.Main.main false [| "TeSt"; "-r"; unique |]
 
-      Assert.That(returnCode, Is.EqualTo 255)
+      // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+      Assert.That(returnCode, Is.EqualTo 5)
 
       let result =
         stderr.ToString().Replace("\r\n", "\n")
@@ -6964,6 +6965,40 @@ module Runner =
           "Statement coverage percentage achieved is 23% below the threshold of 42%.|"
       )
     finally
+      Output.error <- saveErr
+      Runner.I.summaries <- saveSummaries
+      Runner.threshold <- saved
+
+  [<Test>]
+  let MTPThresholdViolationShouldBeReported () =
+    Runner.init ()
+    Runner.isTest <- true
+    let saveErr = Output.error
+    let saveSummaries = Runner.I.summaries
+    let builder = System.Text.StringBuilder()
+    let saved = Runner.threshold
+
+    try
+      Runner.I.summaries <-
+        [ (fun _ _ a -> (a, 0uy, String.Empty))
+          (fun _ _ _ -> (23, 42uy, "Statements"))
+          (fun _ _ a -> (a, 0uy, String.Empty)) ]
+
+      Output.error <- (fun s -> builder.Append(s).Append("|") |> ignore)
+
+      let delta =
+        Runner.J.doSummaries (XML <| XDocument()) ReportFormat.NCover 0
+
+      // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+      Assert.That(delta, Is.EqualTo 14)
+
+      Assert.That(
+        builder.ToString(),
+        Is.EqualTo
+          "Statement coverage percentage achieved is 23% below the threshold of 42%.|"
+      )
+    finally
+      Runner.isTest <- false
       Output.error <- saveErr
       Runner.I.summaries <- saveSummaries
       Runner.threshold <- saved

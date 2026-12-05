@@ -646,6 +646,8 @@ module ExpectoMain =
       "Runner.OpenCoverWithOverloadsShouldGeneratePlausibleCobertura"
       Tests.Runner.OpenCoverWithPartialsShouldGeneratePlausibleCobertura,
       "Runner.OpenCoverWithPartialsShouldGeneratePlausibleCobertura"
+      Tests.Runner.MTPThresholdViolationShouldBeReported,
+      "Runner.MTPThresholdViolationShouldBeReported"
       Tests.Runner.ThresholdViolationShouldBeReported,
       "Runner.ThresholdViolationShouldBeReported"
       Tests.Runner.TryGetValueHandlesNull, "Runner.TryGetValueHandlesNull"
