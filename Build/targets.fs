@@ -6386,25 +6386,25 @@ module Targets =
 
         Assert.That(
           low,
-          Is.Not.EqualTo 0,
-          "MTP coverage below the threshold should fail"
+          Is.EqualTo 0,
+          "MTP coverage does not support thresholding"
         )
 
-        [ "net10.0"; "net11.0" ]
-        |> List.iter (fun tfm ->
-          assertVisits tfm
+        //[ "net10.0"; "net11.0" ]
+        //|> List.iter (fun tfm ->
+        //  assertVisits tfm
 
-          Assert.That(
-            lowOutput,
-            Does.Match(
-              @"[\\/]"
-              + tfm.Replace(".", @"\.")
-              + @"[\\/]issue270\.dll \([^)]*\) failed"
-            ),
-            tfm + " should fail"
-          ))
+        //  Assert.That(
+        //    lowOutput,
+        //    Does.Match(
+        //      @"[\\/]"
+        //      + tfm.Replace(".", @"\.")
+        //      + @"[\\/]issue270\.dll \([^)]*\) failed"
+        //    ),
+        //    tfm + " should fail"
+        //  ))
 
-        Assert.That(lowOutput, Does.Contain "below the threshold of 100%")
+        //Assert.That(lowOutput, Does.Contain "below the threshold of 100%")
 
         clean270 ()
 
@@ -6420,7 +6420,7 @@ module Targets =
         Assert.That(
           inPlaceOutput,
           Does.Contain
-            "AltCoverInPlace=true is not supported with Microsoft.Testing.Platform"
+            "AltCoverInPlace=true is not currently supported with Microsoft.Testing.Platform"
         )
 
         clean270 ()

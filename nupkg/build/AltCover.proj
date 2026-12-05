@@ -283,8 +283,8 @@
       <AltCoverInstrumentedDirectory>$([System.IO.Path]::Combine($(AltCoverOutputRoot), '__Instrumented_$(TargetFramework)'))</AltCoverInstrumentedDirectory>
     </PropertyGroup>
     <Error Condition="'$(AltCoverInPlace)' != 'false'"
-           Text="AltCoverInPlace=true is not supported with Microsoft.Testing.Platform, because no build step runs after the tests to restore the original assemblies" />
+           Text="AltCoverInPlace=true is not currently supported with Microsoft.Testing.Platform, because no build step runs after the tests to restore the original assemblies" />
     <Error Condition="!Exists('$(AltCoverTestingPlatformRunner)')"
-           Text="AltCover with Microsoft.Testing.Platform needs the AltCover runner at '$(AltCoverTestingPlatformRunner)', which the altcover package provides" />
+           Text="AltCover with Microsoft.Testing.Platform needs the AltCover executable at '$(AltCoverTestingPlatformRunner)', which the altcover package provides" />
   </Target>
 </Project>
