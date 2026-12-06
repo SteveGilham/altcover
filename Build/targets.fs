@@ -6393,12 +6393,16 @@ module Targets =
 
         Assert.That(low, Is.EqualTo 14, "MTP coverage below the threshold should fail")
 
+        // clear escape sequences around "failed" for regex matching
+        let lo =
+          lowOutput.Replace("\u001b[31m", String.Empty).Replace("\u001b[m", String.Empty)
+
         [ "net10.0"; "net11.0" ]
         |> List.iter (fun tfm ->
           assertVisits tfm
 
           Assert.That(
-            lowOutput,
+            lo,
             Does.Match(
               @"[\\/]"
               + tfm.Replace(".", @"\.")
