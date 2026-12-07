@@ -1449,7 +1449,10 @@ module internal Runner =
 
       // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
       if isTest then
-        if result = 0 && code > 0 then 14 else result
+        if result = 0 && code > 0 then
+          14
+        else
+          result
       else
         code
 

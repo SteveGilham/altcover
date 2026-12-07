@@ -2321,7 +2321,8 @@ module Runner =
       Runner.workingDirectory <-
         Some(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()))
 
-      let result = Runner.J.payloadBase [ "unused" ]
+      let result =
+        Runner.J.payloadBase [ "unused" ]
 
       Assert.That(result, Is.EqualTo 5)
       Assert.That(CommandLine.exceptions.Head, Is.TypeOf<DirectoryNotFoundException>())
@@ -7057,7 +7058,12 @@ module Runner =
 
     try
       Runner.isTest <- true
-      Runner.threshold <- Some { Threshold.Default() with Statements = 50uy }
+
+      Runner.threshold <-
+        Some
+          { Threshold.Default() with
+              Statements = 50uy }
+
       Runner.I.initSummary ()
       Output.error <- errors.Add
 
@@ -7069,7 +7075,8 @@ module Runner =
 </method></coverage>"""
         )
 
-      let result = Runner.J.doSummaries (XML report) ReportFormat.NCover 0
+      let result =
+        Runner.J.doSummaries (XML report) ReportFormat.NCover 0
 
       Assert.That(result, Is.Zero)
       Assert.That(errors, Is.Empty)
@@ -7082,11 +7089,16 @@ module Runner =
   let MTPCollectionErrorShouldNotChangeClassicRunnerExitCode () =
     let start = Directory.GetCurrentDirectory()
     let savedExceptions = CommandLine.exceptions
-    let savedFormat = CoverageParameters.theReportFormat
+
+    let savedFormat =
+      CoverageParameters.theReportFormat
+
     let savedMonitor = Runner.J.getMonitor
     let savedError = Output.error
     let errors = ResizeArray<string>()
-    let failure = "Could not read coverage results"
+
+    let failure =
+      "Could not read coverage results"
 
     let folder =
       Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())
@@ -7101,7 +7113,9 @@ module Runner =
         use recorder =
           Assembly
             .GetExecutingAssembly()
-            .GetManifestResourceStream("AltCover.Engine.Tests.AltCover.Recorder.net20.dll")
+            .GetManifestResourceStream(
+              "AltCover.Engine.Tests.AltCover.Recorder.net20.dll"
+            )
 
         Instrument.I.writeAssembly
           (Instrument.I.prepareAssembly recorder)
