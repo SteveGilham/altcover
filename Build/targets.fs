@@ -5146,11 +5146,41 @@ module Targets =
                 @ tmp.MSBuildParams.Properties })
         "Sample4LongForm.fsproj")
 
+  let private withPackageCleanup package action =
+    let root = nugetCache @@ package
+    let folder = root @@ version
+    let backup = root @@ ("0.0.0." + version)
+
+    let rec movePackage attempt =
+      try
+        Shell.mkdir folder
+
+        if Directory.Exists backup then
+          Directory.Delete(backup, true)
+
+        Shell.rename backup folder
+      with
+      | :? IOException
+      | :? UnauthorizedAccessException when attempt < 10 ->
+        System.Threading.Thread.Sleep(500)
+        movePackage (attempt + 1)
+
+    let mutable succeeded = false
+
+    try
+      action ()
+      succeeded <- true
+    finally
+      try
+        movePackage 1
+      with ex when not succeeded ->
+        Trace.traceImportant (sprintf "Could not clean package cache at %s: %O" folder ex)
+
   let cake6plusTest =
     (fun () ->
       let before = Actions.ticksNow ()
 
-      try
+      withPackageCleanup "altcover.api" (fun () ->
         Directory.ensure "./_Cake"
         Shell.cleanDir "./_Cake"
         Directory.ensure "./_Binaries/cake_dotnettest"
@@ -5288,20 +5318,7 @@ module Targets =
                     WorkingDirectory = "./_Cake" })
               "tool"
               ("uninstall -g cake.tool")
-              "uninstalled")
-      finally
-        [ "altcover.api" ]
-        |> List.iter (fun f ->
-          let folder = (nugetCache @@ f) @@ version
-
-          let f' =
-            (nugetCache @@ f)
-            @@ ("0.0.0.0."
-                + version
-                + DateTime.UtcNow.Ticks.ToString())
-
-          Shell.mkdir folder
-          Shell.rename f' folder))
+              "uninstalled")))
 
   let apiUse =
     (fun () ->
@@ -5496,7 +5513,7 @@ module Targets =
           "Data/Deeper/Foo.txt" ]
         |> Seq.iter (fun f -> assertFile (p @@ f))
 
-      try
+      withPackageCleanup "altcover" (fun () ->
         printfn "Initializing ------------------------------------------------"
 
         [ ("./_DotnetTest", "Sample4", "fsproj")
@@ -6341,9 +6358,9 @@ module Targets =
         let net11Report =
           issue270 @@ "coverage.net11.0.xml"
 
-        let net11Before =
-          File.ReadAllBytes net11Report
+        let net11Sentinel = "stale net11.0 report"
 
+        File.WriteAllText(net11Report, net11Sentinel)
         File.WriteAllText(issue270 @@ "coverage.net10.0.xml", "stale")
 
         let (skipped, skippedOutput) =
@@ -6358,7 +6375,8 @@ module Targets =
         assertVisits "net10.0"
 
         Assert.That(
-          (File.ReadAllBytes net11Report = net11Before),
+          File.ReadAllText net11Report,
+          Is.EqualTo net11Sentinel,
           "the skipped framework should not touch its report"
         )
 
@@ -6507,20 +6525,7 @@ module Targets =
 
         assertVisits "net10.0"
         Assert.That(File.Exists lcov, lcov + " should exist")
-        Assert.That(File.Exists cobertura, cobertura + " should exist")
-
-      finally
-        let folder =
-          (nugetCache @@ "altcover") @@ version
-
-        let f' =
-          (nugetCache @@ "altcover")
-          @@ ("0.0.0."
-              + version
-              + DateTime.UtcNow.Ticks.ToString())
-
-        Shell.mkdir folder
-        Shell.rename f' folder)
+        Assert.That(File.Exists cobertura, cobertura + " should exist")))
 
 
   let issue20 =
@@ -7219,7 +7224,7 @@ module Targets =
 
   let issue114 =
     (fun () ->
-      try
+      withPackageCleanup "altcover.api" (fun () ->
         Directory.ensure "./_Issue114"
         Shell.cleanDir ("./_Issue114")
 
@@ -7285,23 +7290,11 @@ module Targets =
               .WithAltCoverImportModule()
               .WithAltCoverGetVersion()
             |> testWithCLIArguments)
-          ""
-      finally
-        let folder =
-          (nugetCache @@ "altcover.api") @@ version
-
-        let f' =
-          (nugetCache @@ "altcover.api")
-          @@ ("0.0.0."
-              + version
-              + DateTime.UtcNow.Ticks.ToString())
-
-        Shell.mkdir folder
-        Shell.rename f' folder)
+          ""))
 
   let issue156 =
     (fun () ->
-      try
+      withPackageCleanup "altcover" (fun () ->
         Directory.ensure "./_Issue156"
         Shell.cleanDir ("./_Issue156")
         Directory.ensure "./_Issue156/Tests"
@@ -7382,19 +7375,7 @@ module Targets =
               cc0
               forceTrueOnly)
             |> testWithCLIArguments)
-          ""
-      finally
-        let folder =
-          (nugetCache @@ "altcover") @@ version
-
-        let f' =
-          (nugetCache @@ "altcover")
-          @@ ("0.0.0."
-              + version
-              + DateTime.UtcNow.Ticks.ToString())
-
-        Shell.mkdir folder
-        Shell.rename f' folder)
+          ""))
 
   // AOB
 
@@ -7651,7 +7632,9 @@ module Targets =
 
       try
         preClean ()
-      with :? System.UnauthorizedAccessException ->
+      with
+      | :? IOException
+      | :? UnauthorizedAccessException ->
         printfn "Clean-up failed, terminating anyway")
 
   let resetColours _ =

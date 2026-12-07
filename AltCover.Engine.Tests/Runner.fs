@@ -2308,6 +2308,7 @@ module Runner =
     finally
       Console.SetError saved
       Output.verbose <- ignore
+      Runner.isTest <- false
 
   let synchronized = Object()
 
@@ -6970,6 +6971,23 @@ module Runner =
       Runner.threshold <- saved
 
   [<Test>]
+  let MTPApplicationFailureWithoutThresholdShouldBePreserved () =
+    Runner.init ()
+    let saveSummaries = Runner.I.summaries
+    Runner.isTest <- true
+
+    try
+      Runner.I.initSummary ()
+
+      let result =
+        Runner.J.doSummaries Unknown ReportFormat.NCover 7
+
+      Assert.That(result, Is.EqualTo 7)
+    finally
+      Runner.isTest <- false
+      Runner.I.summaries <- saveSummaries
+
+  [<Test>]
   let MTPThresholdViolationShouldBeReported () =
     Runner.init ()
     Runner.isTest <- true
@@ -6997,6 +7015,14 @@ module Runner =
         Is.EqualTo
           "Statement coverage percentage achieved is 23% below the threshold of 42%.|"
       )
+
+      builder.Clear() |> ignore
+
+      let result =
+        Runner.J.doSummaries (XML <| XDocument()) ReportFormat.NCover 7
+
+      Assert.That(result, Is.EqualTo 7)
+      Assert.That(builder.ToString(), Is.Empty)
     finally
       Runner.isTest <- false
       Output.error <- saveErr

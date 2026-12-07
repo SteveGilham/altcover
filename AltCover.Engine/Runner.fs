@@ -1448,8 +1448,8 @@ module internal Runner =
         CommandLine.writeErrorResourceWithFormatItems f [| code :> obj; t :> obj |]
 
       // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
-      if (isTest && code <> 0) then
-        14
+      if isTest then
+        if result = 0 && code > 0 then 14 else result
       else
         code
 
