@@ -2261,6 +2261,74 @@ module Runner =
       Console.SetError saved
       Output.verbose <- ignore
 
+  [<Test>]
+  let TestErrorResponseIsAsExpected () =
+    Runner.init ()
+    let saved = Console.Error
+
+    try
+      use stderr = new StringWriter()
+      Console.SetError stderr
+      let unique = Guid.NewGuid().ToString()
+
+      let returnCode =
+        AltCover.Main.main false [| "TeSt"; "-r"; unique |]
+
+      // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+      Assert.That(returnCode, Is.EqualTo 5)
+
+      let result =
+        stderr.ToString().Replace("\r\n", "\n")
+
+      let expected =
+        "\"TeSt\" \"-r\" \""
+        + unique
+        + "\"\n"
+        + "--recorderDirectory : Directory "
+        + unique
+        + " not found\n"
+        + "Error - usage is:\n"
+        + Usage.usageText
+        + "\nor\n"
+        + Usage.runnerText
+        + "\nor\n"
+        + "  ImportModule               Prints out the PowerShell script to import the\n"
+        + "                               associated PowerShell module\n"
+        + "or\n"
+        + "  Version                    Prints out the AltCover build version\n"
+        + "or, for the global tool only\n"
+        + "  TargetsPath                Prints out the path to the 'altcover.global.targets' file\n"
+        + "                               (as the tool cannot be 'dotnet add'ed to the project).\n"
+        + "                               The 'altcover.global.props' file is present in the same directory\n"
+
+      Assert.That(
+        result.Replace("\r\n", "\n").Replace("\u200b", String.Empty),
+        Is.EqualTo(expected.Replace("\r\n", "\n"))
+      )
+    finally
+      Console.SetError saved
+      Output.verbose <- ignore
+      Runner.isTest <- false
+
+  [<Test>]
+  let MTPInvalidWorkingDirectoryShouldBeReported () =
+    Runner.init ()
+    let savedErrors = CommandLine.exceptions
+
+    try
+      Runner.isTest <- true
+
+      Runner.workingDirectory <-
+        Some(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()))
+
+      let result = Runner.J.payloadBase [ "unused" ]
+
+      Assert.That(result, Is.EqualTo 5)
+      Assert.That(CommandLine.exceptions.Head, Is.TypeOf<DirectoryNotFoundException>())
+    finally
+      Runner.init ()
+      CommandLine.exceptions <- savedErrors
+
   let synchronized = Object()
 
   [<Test>]
@@ -6920,6 +6988,145 @@ module Runner =
       Output.error <- saveErr
       Runner.I.summaries <- saveSummaries
       Runner.threshold <- saved
+
+  [<Test>]
+  let MTPApplicationFailureWithoutThresholdShouldBePreserved () =
+    Runner.init ()
+    let saveSummaries = Runner.I.summaries
+    Runner.isTest <- true
+
+    try
+      Runner.I.initSummary ()
+
+      let result =
+        Runner.J.doSummaries Unknown ReportFormat.NCover 7
+
+      Assert.That(result, Is.EqualTo 7)
+    finally
+      Runner.isTest <- false
+      Runner.I.summaries <- saveSummaries
+
+  [<Test>]
+  let MTPThresholdViolationShouldBeReported () =
+    Runner.init ()
+    Runner.isTest <- true
+    let saveErr = Output.error
+    let saveSummaries = Runner.I.summaries
+    let builder = System.Text.StringBuilder()
+    let saved = Runner.threshold
+
+    try
+      Runner.I.summaries <-
+        [ (fun _ _ a -> (a, 0uy, String.Empty))
+          (fun _ _ _ -> (23, 42uy, "Statements"))
+          (fun _ _ a -> (a, 0uy, String.Empty)) ]
+
+      Output.error <- (fun s -> builder.Append(s).Append("|") |> ignore)
+
+      let delta =
+        Runner.J.doSummaries (XML <| XDocument()) ReportFormat.NCover 0
+
+      // https://github.com/dotnet/docs/blob/main/docs/core/testing/microsoft-testing-platform-troubleshooting.md
+      Assert.That(delta, Is.EqualTo 14)
+
+      Assert.That(
+        builder.ToString(),
+        Is.EqualTo
+          "Statement coverage percentage achieved is 23% below the threshold of 42%.|"
+      )
+
+      builder.Clear() |> ignore
+
+      let result =
+        Runner.J.doSummaries (XML <| XDocument()) ReportFormat.NCover 7
+
+      Assert.That(result, Is.EqualTo 7)
+      Assert.That(builder.ToString(), Is.Empty)
+    finally
+      Runner.isTest <- false
+      Output.error <- saveErr
+      Runner.I.summaries <- saveSummaries
+      Runner.threshold <- saved
+
+  [<Test>]
+  let MTPExactThresholdShouldPass () =
+    Runner.init ()
+    let saveSummaries = Runner.I.summaries
+    let saveError = Output.error
+    let errors = ResizeArray<string>()
+
+    try
+      Runner.isTest <- true
+      Runner.threshold <- Some { Threshold.Default() with Statements = 50uy }
+      Runner.I.initSummary ()
+      Output.error <- errors.Add
+
+      let report =
+        XDocument.Parse(
+          """<coverage><method class="Example" excluded="false">
+  <seqpnt excluded="false" visitcount="1" />
+  <seqpnt excluded="false" visitcount="0" />
+</method></coverage>"""
+        )
+
+      let result = Runner.J.doSummaries (XML report) ReportFormat.NCover 0
+
+      Assert.That(result, Is.Zero)
+      Assert.That(errors, Is.Empty)
+    finally
+      Runner.init ()
+      Output.error <- saveError
+      Runner.I.summaries <- saveSummaries
+
+  [<Test>]
+  let MTPCollectionErrorShouldNotChangeClassicRunnerExitCode () =
+    let start = Directory.GetCurrentDirectory()
+    let savedExceptions = CommandLine.exceptions
+    let savedFormat = CoverageParameters.theReportFormat
+    let savedMonitor = Runner.J.getMonitor
+    let savedError = Output.error
+    let errors = ResizeArray<string>()
+    let failure = "Could not read coverage results"
+
+    let folder =
+      Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())
+
+    Directory.CreateDirectory(folder) |> ignore
+
+    try
+      Directory.SetCurrentDirectory folder
+      CoverageParameters.theReportFormat <- Some ReportFormat.NCover
+
+      do
+        use recorder =
+          Assembly
+            .GetExecutingAssembly()
+            .GetManifestResourceStream("AltCover.Engine.Tests.AltCover.Recorder.net20.dll")
+
+        Instrument.I.writeAssembly
+          (Instrument.I.prepareAssembly recorder)
+          (Path.Combine(folder, "AltCover.Recorder.g.dll"))
+
+      Runner.J.getMonitor <- (fun _ _ _ _ -> raise (IOException(failure)))
+      Output.error <- errors.Add
+
+      let collect mode =
+        CommandLine.exceptions <- []
+        errors.Clear()
+        AltCover.Main.I.main [| mode; "--collect"; "-r"; folder |]
+
+      Assert.That(collect "Test", Is.EqualTo 5)
+      Assert.That(errors, Does.Contain failure)
+      Assert.That(collect "Runner", Is.EqualTo 255)
+      Assert.That(errors, Does.Contain failure)
+    finally
+      Runner.init ()
+      Runner.J.getMonitor <- savedMonitor
+      CommandLine.exceptions <- savedExceptions
+      CoverageParameters.theReportFormat <- savedFormat
+      Output.error <- savedError
+      Directory.SetCurrentDirectory start
+      Directory.Delete(folder, true)
 
   [<Test>]
   let TryGetValueHandlesNull () =

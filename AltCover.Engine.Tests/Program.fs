@@ -531,6 +531,9 @@ module ExpectoMain =
       Tests.Runner.ShouldProcessTrailingArguments, "Runner.ShouldProcessTrailingArguments"
       Tests.Runner.ShouldNoOp, "Runner.ShouldNoOp"
       Tests.Runner.ErrorResponseIsAsExpected, "Runner.ErrorResponseIsAsExpected"
+      Tests.Runner.TestErrorResponseIsAsExpected, "Runner.TestErrorResponseIsAsExpected"
+      Tests.Runner.MTPInvalidWorkingDirectoryShouldBeReported,
+      "Runner.MTPInvalidWorkingDirectoryShouldBeReported"
       Tests.Runner.ShouldGetStringConstants, "Runner.ShouldGetStringConstants"
       Tests.Runner.ShouldProcessPayload, "Runner.ShouldProcessPayload"
       Tests.Runner.WriteJsonLeavesExpectedTraces, "Runner.WriteJsonLeavesExpectedTraces"
@@ -645,6 +648,13 @@ module ExpectoMain =
       "Runner.OpenCoverWithOverloadsShouldGeneratePlausibleCobertura"
       Tests.Runner.OpenCoverWithPartialsShouldGeneratePlausibleCobertura,
       "Runner.OpenCoverWithPartialsShouldGeneratePlausibleCobertura"
+      Tests.Runner.MTPApplicationFailureWithoutThresholdShouldBePreserved,
+      "Runner.MTPApplicationFailureWithoutThresholdShouldBePreserved"
+      Tests.Runner.MTPThresholdViolationShouldBeReported,
+      "Runner.MTPThresholdViolationShouldBeReported"
+      Tests.Runner.MTPExactThresholdShouldPass, "Runner.MTPExactThresholdShouldPass"
+      Tests.Runner.MTPCollectionErrorShouldNotChangeClassicRunnerExitCode,
+      "Runner.MTPCollectionErrorShouldNotChangeClassicRunnerExitCode"
       Tests.Runner.ThresholdViolationShouldBeReported,
       "Runner.ThresholdViolationShouldBeReported"
       Tests.Runner.TryGetValueHandlesNull, "Runner.TryGetValueHandlesNull"
