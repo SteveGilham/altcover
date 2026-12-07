@@ -10,7 +10,6 @@ public sealed class Package : IEquatable<Package>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [NewPackage](TypeSafe.Package/NewPackage-apidoc)(…) |  |
 | [AsString](TypeSafe.Package/AsString-apidoc)() | Returns the string to be used as a package root |
 
 ## See Also

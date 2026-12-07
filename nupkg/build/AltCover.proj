@@ -260,7 +260,7 @@
       <AltCoverTestingPlatformArguments Condition="'$(UseAppHost)' != 'true'">exec &quot;$(AltCoverTestingPlatformDirectory)$(TargetFileName)&quot;$(RunArguments.Substring($(AltCoverTestingPlatformEntry.Length)))</AltCoverTestingPlatformArguments>
       <AltCoverTestingPlatformLcov>$([System.Text.RegularExpressions.Regex]::Replace('$(AltCoverLcovReport)', '(\\+)$', '$1$1'))</AltCoverTestingPlatformLcov>
       <AltCoverTestingPlatformCobertura>$([System.Text.RegularExpressions.Regex]::Replace('$(AltCoverCobertura)', '(\\+)$', '$1$1'))</AltCoverTestingPlatformCobertura>
-      <AltCoverTestingPlatformOptions>Runner -r &quot;$(AltCoverTestingPlatformDirectory.TrimEnd('\').TrimEnd('/'))&quot; -x &quot;$(AltCoverTestingPlatformCommand)&quot;</AltCoverTestingPlatformOptions>
+      <AltCoverTestingPlatformOptions>Test -r &quot;$(AltCoverTestingPlatformDirectory.TrimEnd('\').TrimEnd('/'))&quot; -x &quot;$(AltCoverTestingPlatformCommand)&quot;</AltCoverTestingPlatformOptions>
       <AltCoverTestingPlatformOptions Condition="'$(AltCoverVerbosity)' == 'Verbose' OR $([System.String]::Equals('$(AltCoverVerbosity)', '4'))">$(AltCoverTestingPlatformOptions) --verbose</AltCoverTestingPlatformOptions>
       <AltCoverTestingPlatformOptions Condition="'$(AltCoverVerbosity)' == 'Warning' OR $([System.String]::Equals('$(AltCoverVerbosity)', '2'))">$(AltCoverTestingPlatformOptions) -q</AltCoverTestingPlatformOptions>
       <AltCoverTestingPlatformOptions Condition="'$(AltCoverVerbosity)' == 'Error' OR $([System.String]::Equals('$(AltCoverVerbosity)', '1'))">$(AltCoverTestingPlatformOptions) -q -q</AltCoverTestingPlatformOptions>
@@ -283,8 +283,8 @@
       <AltCoverInstrumentedDirectory>$([System.IO.Path]::Combine($(AltCoverOutputRoot), '__Instrumented_$(TargetFramework)'))</AltCoverInstrumentedDirectory>
     </PropertyGroup>
     <Error Condition="'$(AltCoverInPlace)' != 'false'"
-           Text="AltCoverInPlace=true is not supported with Microsoft.Testing.Platform, because no build step runs after the tests to restore the original assemblies" />
+           Text="AltCoverInPlace=true is not currently supported with Microsoft.Testing.Platform, because no build step runs after the tests to restore the original assemblies" />
     <Error Condition="!Exists('$(AltCoverTestingPlatformRunner)')"
-           Text="AltCover with Microsoft.Testing.Platform needs the AltCover runner at '$(AltCoverTestingPlatformRunner)', which the altcover package provides" />
+           Text="AltCover with Microsoft.Testing.Platform needs the AltCover executable at '$(AltCoverTestingPlatformRunner)', which the altcover package provides" />
   </Target>
 </Project>

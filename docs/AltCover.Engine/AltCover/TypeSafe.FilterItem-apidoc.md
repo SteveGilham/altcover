@@ -10,9 +10,6 @@ public abstract class FilterItem : IEquatable<FilterItem>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [NewMatchItem](TypeSafe.FilterItem/NewMatchItem-apidoc)(…) |  |
-| static [NewNegateMatchItem](TypeSafe.FilterItem/NewNegateMatchItem-apidoc)(…) |  |
-| static [NewRaw](TypeSafe.FilterItem/NewRaw-apidoc)(…) |  |
 | [AsString](TypeSafe.FilterItem/AsString-apidoc)() | Returns the string as would be used on the command line (regex with optional leading `'?`) |
 | class [MatchItem](TypeSafe.FilterItem.MatchItem-apidoc) | Apply to items that match the regex |
 | class [NegateMatchItem](TypeSafe.FilterItem.NegateMatchItem-apidoc) | Apply to items that don't match the regex |

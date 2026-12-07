@@ -654,6 +654,26 @@ module Targets =
 
   let preClean =
     (fun () ->
+      let directories =
+        Directory.EnumerateDirectories(
+          nugetCache,
+          "altco*",
+          SearchOption.TopDirectoryOnly
+        )
+
+      let d2 =
+        Seq.collect
+          (fun d ->
+            Directory.EnumerateDirectories(d, "*pre*", SearchOption.TopDirectoryOnly))
+          directories
+
+      let tidyTestVersions s =
+        printfn "Deleting %s" s
+        Shell.cleanDir s
+        Directory.Delete(s, true)
+
+      d2 |> Seq.iter tidyTestVersions
+
       // ("." |> Information.shortlog).Substring 9 |> printfn "%A"
       // dir -Recurse *ssemblyAttributes.cs | % { del -Force $_.FullName }
       !!"**/*ssemblyAttributes.cs"
@@ -5275,7 +5295,10 @@ module Targets =
           let folder = (nugetCache @@ f) @@ version
 
           let f' =
-            (nugetCache @@ f) @@ ("0.0.0.0." + version)
+            (nugetCache @@ f)
+            @@ ("0.0.0.0."
+                + version
+                + DateTime.UtcNow.Ticks.ToString())
 
           Shell.mkdir folder
           Shell.rename f' folder))
@@ -6248,7 +6271,8 @@ module Targets =
         proj.Save(issue270 @@ "issue270.csproj")
 
         let clean270 () =
-          !!(issue270 @@ "coverage.net1?.0.xml*") |> File.deleteAll
+          !!(issue270 @@ "coverage.net1?.0.xml*")
+          |> File.deleteAll
 
         let run270 extra =
           let result =
@@ -6275,12 +6299,12 @@ module Targets =
 
           Assert.That(File.Exists report, report + " should exist")
 
-          XDocument
-            .Load(report)
-            .Descendants(XName.Get "Method")
+          XDocument.Load(report).Descendants(XName.Get "Method")
           |> Seq.filter (fun m -> m.Element(XName.Get "Name").Value.Contains(methodName))
           |> Seq.collect (fun m -> m.Descendants(XName.Get "SequencePoint"))
-          |> Seq.map (fun sp -> Int32.Parse(sp.Attribute(XName.Get "vc").Value))
+          |> Seq.map (fun sp ->
+            Int32.TryParse(sp.Attribute(XName.Get "vc").Value)
+            |> snd)
           |> Seq.toList
 
         let assertVisits tfm =
@@ -6317,13 +6341,20 @@ module Targets =
         let net11Report =
           issue270 @@ "coverage.net11.0.xml"
 
-        let net11Before = File.ReadAllBytes net11Report
+        let net11Before =
+          File.ReadAllBytes net11Report
+
         File.WriteAllText(issue270 @@ "coverage.net10.0.xml", "stale")
 
         let (skipped, skippedOutput) =
           run270 [ "-p:Issue270CustomLaunch=net11.0" ]
 
-        Assert.That(skipped, Is.EqualTo 0, "MTP run with a skipped framework should pass")
+        Assert.That(
+          skipped,
+          Is.EqualTo 0,
+          "MTP run with a skipped framework should pass"
+        )
+
         assertVisits "net10.0"
 
         Assert.That(
@@ -6336,12 +6367,21 @@ module Targets =
           Does.Contain "AltCover does not collect coverage for issue270 (net11.0)"
         )
 
+        // clear escape sequences around "passed" for regex matching
+        let so =
+          skippedOutput
+            .Replace("\u001b[32m", String.Empty)
+            .Replace("\u001b[m", String.Empty)
+        // Running tests from /home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net10.0/issue270.dll (net10.0|x64)\u000a\u001b[m/home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net11.0/issue270.dll (net11.0|x64) \u001b[32mpassed\u001b[m [\u001b[32m+2\u001b[m/\u001b[31mx0\u001b[m/\u001b[33m?0\u001b[m] \u001b[90m(411ms)\u001b[m\u000a\u001b[m/home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net10.0/issue270.dll (net10.0|x64) \u001b[32mpassed\u001b[m [\u001b[32m+2\u001b[m/\u001b[31mx0\u001b[m/\u001b[33m?0\u001b[m] \u001b[90m(521ms)\u001b[m\u000a\u000a
+
         [ "net10.0"; "net11.0" ]
         |> List.iter (fun tfm ->
           Assert.That(
-            skippedOutput,
+            so,
             Does.Match(
-              @"[\\/]" + tfm.Replace(".", @"\.") + @"[\\/]issue270\.dll \([^)]*\) passed"
+              @"[\\/]"
+              + tfm.Replace(".", @"\.")
+              + @"[\\/]issue270\.dll \([^)]*\) passed"
             ),
             tfm + " should pass"
           ))
@@ -6351,20 +6391,22 @@ module Targets =
         let (low, lowOutput) =
           run270 [ "-p:AltCoverThreshold=100" ]
 
-        Assert.That(
-          low,
-          Is.Not.EqualTo 0,
-          "MTP coverage below the threshold should fail"
-        )
+        Assert.That(low, Is.EqualTo 14, "MTP coverage below the threshold should fail")
+
+        // clear escape sequences around "failed" for regex matching
+        let lo =
+          lowOutput.Replace("\u001b[31m", String.Empty).Replace("\u001b[m", String.Empty)
 
         [ "net10.0"; "net11.0" ]
         |> List.iter (fun tfm ->
           assertVisits tfm
 
           Assert.That(
-            lowOutput,
+            lo,
             Does.Match(
-              @"[\\/]" + tfm.Replace(".", @"\.") + @"[\\/]issue270\.dll \([^)]*\) failed"
+              @"[\\/]"
+              + tfm.Replace(".", @"\.")
+              + @"[\\/]issue270\.dll \([^)]*\) failed"
             ),
             tfm + " should fail"
           ))
@@ -6385,7 +6427,7 @@ module Targets =
         Assert.That(
           inPlaceOutput,
           Does.Contain
-            "AltCoverInPlace=true is not supported with Microsoft.Testing.Platform"
+            "AltCoverInPlace=true is not currently supported with Microsoft.Testing.Platform"
         )
 
         clean270 ()
@@ -6398,10 +6440,13 @@ module Targets =
 
         [ lcov; cobertura ] |> File.deleteAll
 
-        let separator = string Path.DirectorySeparatorChar
+        let separator =
+          string Path.DirectorySeparatorChar
 
         let packages =
-          Path.getFullName "./RegressionTesting" + separator + separator
+          Path.getFullName "./RegressionTesting"
+          + separator
+          + separator
 
         let secondPackage =
           Path.getFullName "./RegressionTesting/issue270"
@@ -6439,7 +6484,13 @@ module Targets =
 
         Assert.That(
           computedOutput,
-          Does.Contain("-p \"" + escaped + "\" -p \"" + secondPackage + "\" "),
+          Does.Contain(
+            "-p \""
+            + escaped
+            + "\" -p \""
+            + secondPackage
+            + "\" "
+          ),
           "each package root should be one argument that keeps its trailing separators"
         )
 
@@ -6452,11 +6503,7 @@ module Targets =
               "-p:AltCoverCobertura=" + cobertura
               "-p:AltCoverPackages=" + packageList ]
 
-        Assert.That(
-          managed,
-          Is.EqualTo 0,
-          "MTP run without an apphost should pass"
-        )
+        Assert.That(managed, Is.EqualTo 0, "MTP run without an apphost should pass")
 
         assertVisits "net10.0"
         Assert.That(File.Exists lcov, lcov + " should exist")
@@ -6466,8 +6513,15 @@ module Targets =
         let folder =
           (nugetCache @@ "altcover") @@ version
 
+        let f' =
+          (nugetCache @@ "altcover")
+          @@ ("0.0.0."
+              + version
+              + DateTime.UtcNow.Ticks.ToString())
+
         Shell.mkdir folder
-        Actions.CleanDir folder)
+        Shell.rename f' folder)
+
 
   let issue20 =
     (fun () -> // plus added verbosity testing
@@ -7238,7 +7292,9 @@ module Targets =
 
         let f' =
           (nugetCache @@ "altcover.api")
-          @@ ("0.0.0." + version)
+          @@ ("0.0.0."
+              + version
+              + DateTime.UtcNow.Ticks.ToString())
 
         Shell.mkdir folder
         Shell.rename f' folder)
@@ -7331,8 +7387,14 @@ module Targets =
         let folder =
           (nugetCache @@ "altcover") @@ version
 
+        let f' =
+          (nugetCache @@ "altcover")
+          @@ ("0.0.0."
+              + version
+              + DateTime.UtcNow.Ticks.ToString())
+
         Shell.mkdir folder
-        Actions.CleanDir folder)
+        Shell.rename f' folder)
 
   // AOB
 
@@ -7585,7 +7647,12 @@ module Targets =
                Environment.environVar "NUGET_API_TOKEN"
                "--source"
                "https://api.nuget.org/v3/index.json" ])
-            ("NuGet upload failed " + f)))
+            ("NuGet upload failed " + f))
+
+      try
+        preClean ()
+      with :? System.UnauthorizedAccessException ->
+        printfn "Clean-up failed, terminating anyway")
 
   let resetColours _ =
     Console.ForegroundColor <- consoleBefore |> fst

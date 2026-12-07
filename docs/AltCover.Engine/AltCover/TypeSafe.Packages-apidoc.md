@@ -10,8 +10,6 @@ public abstract class Packages : IEquatable<Packages>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [get_NoPackage](TypeSafe.Packages/get_NoPackage-apidoc)() |  |
-| static [NewPackages](TypeSafe.Packages/NewPackages-apidoc)(…) |  |
 | [AsStrings](TypeSafe.Packages/AsStrings-apidoc)() | Returns the strings to be used to be used as package roots |
 | class [Packages](TypeSafe.Packages.Packages-apidoc) | Strongly typed string collection |
 | static class [Tags](TypeSafe.Packages.Tags-apidoc) |  |

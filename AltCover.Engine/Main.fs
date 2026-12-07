@@ -810,6 +810,10 @@ module internal Main =
       | Select "Runner" _ ->
         Runner.init ()
         Runner.doCoverage arguments (declareOptions ())
+      | Select "Test" _ ->
+        Runner.init ()
+        Runner.isTest <- true
+        Runner.doCoverage arguments (declareOptions ())
       | Select "ImportModule" _ ->
         let here =
           Assembly.GetExecutingAssembly().Location

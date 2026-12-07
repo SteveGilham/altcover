@@ -10,9 +10,6 @@ public abstract class Flag : IEquatable<Flag>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [get_Clear](TypeSafe.Flag/get_Clear-apidoc)() |  |
-| static [get_Set](TypeSafe.Flag/get_Set-apidoc)() |  |
-| static [NewFlag](TypeSafe.Flag/NewFlag-apidoc)(…) |  |
 | [AsBool](TypeSafe.Flag/AsBool-apidoc)() | Returns the effective boolean value |
 | class [Flag](TypeSafe.Flag.Flag-apidoc) | A type-safe boolean |
 | static class [Tags](TypeSafe.Flag.Tags-apidoc) |  |

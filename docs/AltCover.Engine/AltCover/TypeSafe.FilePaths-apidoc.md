@@ -10,8 +10,6 @@ public abstract class FilePaths : IEquatable<FilePaths>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [get_NoPaths](TypeSafe.FilePaths/get_NoPaths-apidoc)() |  |
-| static [NewFilePaths](TypeSafe.FilePaths/NewFilePaths-apidoc)(…) |  |
 | [AsStrings](TypeSafe.FilePaths/AsStrings-apidoc)() | Returns the strings to use in the command line |
 | class [FilePaths](TypeSafe.FilePaths.FilePaths-apidoc) | A type-safe collection |
 | static class [Tags](TypeSafe.FilePaths.Tags-apidoc) |  |
