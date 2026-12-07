@@ -5149,14 +5149,31 @@ module Targets =
   let private withPackageCleanup package action =
     let root = nugetCache @@ package
     let folder = root @@ version
-    let backup = root @@ ("0.0.0." + version)
+    let backupPrefix = "0.0.0." + version + "-"
+    let started = DateTime.UtcNow.Ticks
 
     let rec movePackage attempt =
       try
         Shell.mkdir folder
 
-        if Directory.Exists backup then
-          Directory.Delete(backup, true)
+        for directory in Directory.EnumerateDirectories(root, backupPrefix + "*") do
+          let name = Path.GetFileName directory
+
+          match
+            Int64.TryParse(
+              name.Substring(backupPrefix.Length),
+              Globalization.NumberStyles.None,
+              Globalization.CultureInfo.InvariantCulture
+            )
+          with
+          | true, ticks when ticks > 0L && ticks < started ->
+            Directory.Delete(directory, true)
+          | _ -> ()
+
+        // Give replays at the same git depth a fresh destination.
+        let backup =
+          root
+          @@ (backupPrefix + DateTime.UtcNow.Ticks.ToString())
 
         Shell.rename backup folder
       with
@@ -6317,7 +6334,8 @@ module Targets =
           Assert.That(File.Exists report, report + " should exist")
 
           XDocument.Load(report).Descendants(XName.Get "Method")
-          |> Seq.filter (fun m -> m.Element(XName.Get "Name").Value.Contains(methodName))
+          |> Seq.filter (fun m ->
+            m.Element(XName.Get "Name").Value.Contains(methodName))
           |> Seq.collect (fun m -> m.Descendants(XName.Get "SequencePoint"))
           |> Seq.map (fun sp ->
             Int32.TryParse(sp.Attribute(XName.Get "vc").Value)
@@ -6413,7 +6431,9 @@ module Targets =
 
         // clear escape sequences around "failed" for regex matching
         let lo =
-          lowOutput.Replace("\u001b[31m", String.Empty).Replace("\u001b[m", String.Empty)
+          lowOutput
+            .Replace("\u001b[31m", String.Empty)
+            .Replace("\u001b[m", String.Empty)
 
         [ "net10.0"; "net11.0" ]
         |> List.iter (fun tfm ->
@@ -7245,7 +7265,11 @@ module Targets =
           |> Seq.head
 
         // Bump API version
-        Assert.That(pack.Attribute(XName.Get "Include").Value, Is.EqualTo "AltCover.Api")
+        Assert.That(
+          pack.Attribute(XName.Get "Include").Value,
+          Is.EqualTo "AltCover.Api"
+        )
+
         pack.Attribute(XName.Get "VersionOverride").Value <- version
         csproj.Save "./_Issue114/Sample26.fsproj"
         Shell.copy "./_Issue114" (!!"./Samples/Sample26/*.fs")
@@ -7634,8 +7658,7 @@ module Targets =
         preClean ()
       with
       | :? IOException
-      | :? UnauthorizedAccessException ->
-        printfn "Clean-up failed, terminating anyway")
+      | :? UnauthorizedAccessException -> printfn "Clean-up failed, terminating anyway")
 
   let resetColours _ =
     Console.ForegroundColor <- consoleBefore |> fst
