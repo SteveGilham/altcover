@@ -5171,7 +5171,10 @@ module Targets =
           | _ -> ()
 
         // Give replays at the same git depth a fresh destination.
-        let backup = root @@ (backupPrefix + DateTime.UtcNow.Ticks.ToString())
+        let backup =
+          root
+          @@ (backupPrefix + DateTime.UtcNow.Ticks.ToString())
+
         Shell.rename backup folder
       with
       | :? IOException
