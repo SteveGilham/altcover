@@ -5149,21 +5149,29 @@ module Targets =
   let private withPackageCleanup package action =
     let root = nugetCache @@ package
     let folder = root @@ version
-    // don't let replays after failed builds at the same git depth collide
-    let backup =
-      root
-      @@ ("0.0.0."
-          + version
-          + "-"
-          + DateTime.UtcNow.Ticks.ToString())
+    let backupPrefix = "0.0.0." + version + "-"
+    let started = DateTime.UtcNow.Ticks
 
     let rec movePackage attempt =
       try
         Shell.mkdir folder
 
-        if Directory.Exists backup then
-          Directory.Delete(backup, true)
+        for directory in Directory.EnumerateDirectories(root, backupPrefix + "*") do
+          let name = Path.GetFileName directory
 
+          match
+            Int64.TryParse(
+              name.Substring(backupPrefix.Length),
+              Globalization.NumberStyles.None,
+              Globalization.CultureInfo.InvariantCulture
+            )
+          with
+          | true, ticks when ticks > 0L && ticks < started ->
+            Directory.Delete(directory, true)
+          | _ -> ()
+
+        // Give replays at the same git depth a fresh destination.
+        let backup = root @@ (backupPrefix + DateTime.UtcNow.Ticks.ToString())
         Shell.rename backup folder
       with
       | :? IOException
