@@ -187,4 +187,3 @@ type ConvertToSourceMapCommand(outputFolder: String) =
     finally
       Directory.SetCurrentDirectory here
 #endif
-

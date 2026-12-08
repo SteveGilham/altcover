@@ -3,7 +3,19 @@
 A. Start with the Quick Start guide : https://github.com/SteveGilham/altcover/wiki/QuickStart-Guide and 
 read the FAQ : https://github.com/SteveGilham/altcover/wiki/FAQ
 
-# (Indori series release 5)
+# (Indori series release 6)
+
+* [EXPERIMENTAL] Allow AltCover to be used as a test runner for the new Microsoft.Testing.Platform based test frameworks.
+  * The project must set `IsTestProject` to `true` in the project file or in a `Directory.Build.props` file, because NuGet imports the AltCover build files before `Directory.Build.targets`. `Microsoft.NET.Test.Sdk` sets it, but some test frameworks do not when they run on Microsoft.Testing.Platform. Without it, `/p:AltCover=true` does nothing.
+  * Only the default launch of the test application is supported: the apphost, or `dotnet exec` of the target path when `UseAppHost` is `false`. Arguments after the target path are kept. For any other `RunCommand` or `RunArguments` (for example a .NET Framework target), AltCover writes a warning and the tests of that target framework run without coverage.
+  * `/p:AltCoverInPlace=true` is not yet supported. With a supported launch, it stops the run with an error.
+  * `/p:AltCoverFailFast` and `/p:AltCoverShowSummary` have no effect. `/p:AltCoverVerbosity` sets the output of `AltCover Runner`, which `dotnet test` shows when a test application fails. At the default `Info`, it includes the command line of the test application and the coverage summary.
+  * `/p:AltCoverThreshold` is modified so that the appropriate Microsoft Testing Platform return code is always passed out to the build infrastructure
+  * `dotnet test --list-tests` also runs under `AltCover Runner`. It overwrites the coverage report with the coverage of the discovery run.
+  * `dotnet test --test-modules` does not build the project, so AltCover does not run.
+  * `dotnet run /p:AltCover=true` on such a project also runs it under `AltCover 
+
+# 9.0.189 (Indori series release 5)
 
 * Fix issue #309 - resolve a long standing lurking race condition when starting coverage recording
 

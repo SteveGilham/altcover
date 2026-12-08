@@ -14,11 +14,6 @@ public abstract class CLIOptions : IEquatable<CLIOptions>, IStructuralEquatable
 
 | name | description |
 | --- | --- |
-| static [NewAbstract](DotNet.CLIOptions/NewAbstract-apidoc)(…) |  |
-| static [NewFail](DotNet.CLIOptions/NewFail-apidoc)(…) |  |
-| static [NewForce](DotNet.CLIOptions/NewForce-apidoc)(…) |  |
-| static [NewMany](DotNet.CLIOptions/NewMany-apidoc)(…) |  |
-| static [NewSummary](DotNet.CLIOptions/NewSummary-apidoc)(…) |  |
 | [FailFast](DotNet.CLIOptions/FailFast-apidoc) { get; } | The `/AltCoverFailFast` value this represents |
 | [ForceDelete](DotNet.CLIOptions/ForceDelete-apidoc) { get; } | The `/AltCoverForce` value this represents |
 | [ShowSummary](DotNet.CLIOptions/ShowSummary-apidoc) { get; } | The `/AltCoverShowSummary` value this represents |
