@@ -10,9 +10,6 @@ public abstract class PrepareOptions : IEquatable<PrepareOptions>, IStructuralEq
 
 | name | description |
 | --- | --- |
-| static [NewAbstract](AltCover.PrepareOptions/NewAbstract-apidoc)(…) |  |
-| static [NewPrimitive](AltCover.PrepareOptions/NewPrimitive-apidoc)(…) |  |
-| static [NewTypeSafe](AltCover.PrepareOptions/NewTypeSafe-apidoc)(…) |  |
 | [All](AltCover.PrepareOptions/All-apidoc) { get; } | Corresponds to command line option `--all` |
 | [AssemblyExcludeFilter](AltCover.PrepareOptions/AssemblyExcludeFilter-apidoc) { get; } | Corresponds to command line option `-e, --assemblyExcludeFilter=VALUE` |
 | [AssemblyFilter](AltCover.PrepareOptions/AssemblyFilter-apidoc) { get; } | Corresponds to command line option `-s, --assemblyFilter=VALUE` |

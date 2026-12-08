@@ -10,8 +10,6 @@ public abstract class CommandLine : IEquatable<CommandLine>, IStructuralEquatabl
 
 | name | description |
 | --- | --- |
-| static [get_NoCommand](TypeSafe.CommandLine/get_NoCommand-apidoc)() |  |
-| static [NewCommandArguments](TypeSafe.CommandLine/NewCommandArguments-apidoc)(…) |  |
 | [AsStrings](TypeSafe.CommandLine/AsStrings-apidoc)() | Returns the strings to be used in the effective command line |
 | class [CommandArguments](TypeSafe.CommandLine.CommandArguments-apidoc) | Strongly typed string collection |
 | static class [Tags](TypeSafe.CommandLine.Tags-apidoc) |  |

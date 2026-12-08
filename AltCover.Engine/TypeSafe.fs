@@ -367,4 +367,3 @@ module TypeSafe =
         Trivia = Clear
         OutputRoot = NoFile
         Portable = Clear }
-

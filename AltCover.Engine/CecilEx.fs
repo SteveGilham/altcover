@@ -376,4 +376,3 @@ module internal CecilExtension =
     |> Seq.iter (fun i ->
       i.OpCode <- OpCodes.Nop
       i.Operand <- nullObject)
-

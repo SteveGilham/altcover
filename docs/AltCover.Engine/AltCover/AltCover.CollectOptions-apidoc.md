@@ -10,9 +10,6 @@ public abstract class CollectOptions : IEquatable<CollectOptions>, IStructuralEq
 
 | name | description |
 | --- | --- |
-| static [NewAbstract](AltCover.CollectOptions/NewAbstract-apidoc)(…) |  |
-| static [NewPrimitive](AltCover.CollectOptions/NewPrimitive-apidoc)(…) |  |
-| static [NewTypeSafe](AltCover.CollectOptions/NewTypeSafe-apidoc)(…) |  |
 | [Cobertura](AltCover.CollectOptions/Cobertura-apidoc) { get; } | Corresponds to command line option `-c, --cobertura=VALUE` |
 | [CommandLine](AltCover.CollectOptions/CommandLine-apidoc) { get; } | Corresponds to the command line arguments for the executable, given after a `-- ` |
 | [Executable](AltCover.CollectOptions/Executable-apidoc) { get; } | Corresponds to command line option `-x, --executable=VALUE` |

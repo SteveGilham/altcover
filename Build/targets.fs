@@ -654,6 +654,26 @@ module Targets =
 
   let preClean =
     (fun () ->
+      let directories =
+        Directory.EnumerateDirectories(
+          nugetCache,
+          "altco*",
+          SearchOption.TopDirectoryOnly
+        )
+
+      let d2 =
+        Seq.collect
+          (fun d ->
+            Directory.EnumerateDirectories(d, "*stale*", SearchOption.TopDirectoryOnly))
+          directories
+
+      let tidyTestVersions s =
+        printfn "Deleting %s" s
+        Shell.cleanDir s
+        Directory.Delete(s, true)
+
+      d2 |> Seq.iter tidyTestVersions
+
       // ("." |> Information.shortlog).Substring 9 |> printfn "%A"
       // dir -Recurse *ssemblyAttributes.cs | % { del -Force $_.FullName }
       !!"**/*ssemblyAttributes.cs"
@@ -5126,11 +5146,45 @@ module Targets =
                 @ tmp.MSBuildParams.Properties })
         "Sample4LongForm.fsproj")
 
+  let private withPackageCleanup package action =
+    let root = nugetCache @@ package
+    let folder = root @@ version
+    // don't let replays after failed builds at the same git depth collide
+    let marker =
+      DateTime.UtcNow.Ticks / 1000000L // nearest 0.1 second
+
+    let backup =
+      root
+      @@ ("0.0.0." + version + "-stale" + marker.ToString())
+
+    let rec movePackage attempt =
+      try
+        Shell.mkdir folder
+
+
+        Shell.rename backup folder
+      with
+      | :? IOException
+      | :? UnauthorizedAccessException when attempt < 10 ->
+        System.Threading.Thread.Sleep(500)
+        movePackage (attempt + 1)
+
+    let mutable succeeded = false
+
+    try
+      action ()
+      succeeded <- true
+    finally
+      try
+        movePackage 1
+      with ex when not succeeded ->
+        Trace.traceImportant (sprintf "Could not clean package cache at %s: %O" folder ex)
+
   let cake6plusTest =
     (fun () ->
       let before = Actions.ticksNow ()
 
-      try
+      withPackageCleanup "altcover.api" (fun () ->
         Directory.ensure "./_Cake"
         Shell.cleanDir "./_Cake"
         Directory.ensure "./_Binaries/cake_dotnettest"
@@ -5268,17 +5322,7 @@ module Targets =
                     WorkingDirectory = "./_Cake" })
               "tool"
               ("uninstall -g cake.tool")
-              "uninstalled")
-      finally
-        [ "altcover.api" ]
-        |> List.iter (fun f ->
-          let folder = (nugetCache @@ f) @@ version
-
-          let f' =
-            (nugetCache @@ f) @@ ("0.0.0.0." + version)
-
-          Shell.mkdir folder
-          Shell.rename f' folder))
+              "uninstalled")))
 
   let apiUse =
     (fun () ->
@@ -5473,7 +5517,7 @@ module Targets =
           "Data/Deeper/Foo.txt" ]
         |> Seq.iter (fun f -> assertFile (p @@ f))
 
-      try
+      withPackageCleanup "altcover" (fun () ->
         printfn "Initializing ------------------------------------------------"
 
         [ ("./_DotnetTest", "Sample4", "fsproj")
@@ -6215,12 +6259,281 @@ module Targets =
           Is.EqualTo 2
         )
 
-      finally
-        let folder =
-          (nugetCache @@ "altcover") @@ version
+        printfn
+          "Regression test issue 270 ------------------------------------------------"
 
-        Shell.mkdir folder
-        Actions.CleanDir folder)
+        let issue270 =
+          Path.getFullName "./RegressionTesting/issue270"
+
+        let config =
+          XDocument.Load "./Build/NuGet.config.dotnettest"
+
+        let repo =
+          config.Descendants(XName.Get("add")) |> Seq.head
+
+        repo.SetAttributeValue(XName.Get "value", Path.getFullName "./_Packaging")
+        config.Save(issue270 @@ "NuGet.config")
+
+        let proj =
+          XDocument.Load(issue270 @@ "issue270.xml")
+
+        let pack =
+          proj.Descendants(XName.Get("PackageReference"))
+          |> Seq.head
+
+        let inject =
+          XElement(
+            XName.Get "PackageReference",
+            XAttribute(XName.Get "Include", "altcover"),
+            XAttribute(XName.Get "VersionOverride", version)
+          )
+
+        pack.AddBeforeSelf inject
+        proj.Save(issue270 @@ "issue270.csproj")
+
+        let clean270 () =
+          !!(issue270 @@ "coverage.net1?.0.xml*")
+          |> File.deleteAll
+
+        let run270 extra =
+          let result =
+            DotNet.exec
+              (withWorkingDirectoryOnly issue270
+               >> _.WithRedirectOutput(true))
+              "test"
+              ([ "--project"
+                 "issue270.csproj"
+                 "-p:AltCover=true"
+                 "-p:AltCoverAssemblyFilter=NUnit|Monitor|Microsoft|testhost" ]
+               @ extra
+               |> Args.toWindowsCommandLine)
+
+          let output =
+            String.Join(Environment.NewLine, result.Messages @ result.Errors)
+
+          printfn "%s" output
+          (result.ExitCode, output)
+
+        let visits tfm (methodName: string) =
+          let report =
+            issue270 @@ ("coverage." + tfm + ".xml")
+
+          Assert.That(File.Exists report, report + " should exist")
+
+          XDocument.Load(report).Descendants(XName.Get "Method")
+          |> Seq.filter (fun m ->
+            m.Element(XName.Get "Name").Value.Contains(methodName))
+          |> Seq.collect (fun m -> m.Descendants(XName.Get "SequencePoint"))
+          |> Seq.map (fun sp ->
+            Int32.TryParse(sp.Attribute(XName.Get "vc").Value)
+            |> snd)
+          |> Seq.toList
+
+        let assertVisits tfm =
+          let ternary = visits tfm "::Ternary("
+          let uncovered = visits tfm "::Uncovered("
+
+          Assert.That(ternary, Is.Not.Empty, tfm + " Ternary points")
+          Assert.That(ternary, Is.All.GreaterThan 0, tfm + " Ternary visits")
+          Assert.That(uncovered, Is.Not.Empty, tfm + " Uncovered points")
+          Assert.That(uncovered, Is.All.EqualTo 0, tfm + " Uncovered visits")
+
+        let sharedRoot =
+          Path.getFullName "./_Reports/issue270 root"
+
+        Shell.deleteDir sharedRoot
+        clean270 ()
+
+        let (passed, _) =
+          run270 [ "-p:AltCoverOutputRoot=" + sharedRoot ]
+
+        Assert.That(passed, Is.EqualTo 0, "MTP coverage run should pass")
+
+        [ "net10.0"; "net11.0" ]
+        |> List.iter (fun tfm ->
+          assertVisits tfm
+
+          let instrumented =
+            sharedRoot
+            @@ ("__Instrumented_" + tfm + "_issue270")
+            @@ "issue270.dll"
+
+          Assert.That(File.Exists instrumented, instrumented + " should exist"))
+
+        let net11Report =
+          issue270 @@ "coverage.net11.0.xml"
+
+        let net11Sentinel = "stale net11.0 report"
+
+        File.WriteAllText(net11Report, net11Sentinel)
+        File.WriteAllText(issue270 @@ "coverage.net10.0.xml", "stale")
+
+        let (skipped, skippedOutput) =
+          run270 [ "-p:Issue270CustomLaunch=net11.0" ]
+
+        Assert.That(
+          skipped,
+          Is.EqualTo 0,
+          "MTP run with a skipped framework should pass"
+        )
+
+        assertVisits "net10.0"
+
+        Assert.That(
+          File.ReadAllText net11Report,
+          Is.EqualTo net11Sentinel,
+          "the skipped framework should not touch its report"
+        )
+
+        Assert.That(
+          skippedOutput,
+          Does.Contain "AltCover does not collect coverage for issue270 (net11.0)"
+        )
+
+        // clear escape sequences around "passed" for regex matching
+        let so =
+          skippedOutput
+            .Replace("\u001b[32m", String.Empty)
+            .Replace("\u001b[m", String.Empty)
+        // Running tests from /home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net10.0/issue270.dll (net10.0|x64)\u000a\u001b[m/home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net11.0/issue270.dll (net11.0|x64) \u001b[32mpassed\u001b[m [\u001b[32m+2\u001b[m/\u001b[31mx0\u001b[m/\u001b[33m?0\u001b[m] \u001b[90m(411ms)\u001b[m\u000a\u001b[m/home/runner/work/altcover/altcover/_Binaries/issue270/Debug+AnyCPU/net10.0/issue270.dll (net10.0|x64) \u001b[32mpassed\u001b[m [\u001b[32m+2\u001b[m/\u001b[31mx0\u001b[m/\u001b[33m?0\u001b[m] \u001b[90m(521ms)\u001b[m\u000a\u000a
+
+        [ "net10.0"; "net11.0" ]
+        |> List.iter (fun tfm ->
+          Assert.That(
+            so,
+            Does.Match(
+              @"[\\/]"
+              + tfm.Replace(".", @"\.")
+              + @"[\\/]issue270\.dll \([^)]*\) passed"
+            ),
+            tfm + " should pass"
+          ))
+
+        clean270 ()
+
+        let (low, lowOutput) =
+          run270 [ "-p:AltCoverThreshold=100" ]
+
+        Assert.That(low, Is.EqualTo 14, "MTP coverage below the threshold should fail")
+
+        // clear escape sequences around "failed" for regex matching
+        let lo =
+          lowOutput
+            .Replace("\u001b[31m", String.Empty)
+            .Replace("\u001b[m", String.Empty)
+
+        [ "net10.0"; "net11.0" ]
+        |> List.iter (fun tfm ->
+          assertVisits tfm
+
+          Assert.That(
+            lo,
+            Does.Match(
+              @"[\\/]"
+              + tfm.Replace(".", @"\.")
+              + @"[\\/]issue270\.dll \([^)]*\) failed"
+            ),
+            tfm + " should fail"
+          ))
+
+        Assert.That(lowOutput, Does.Contain "below the threshold of 100%")
+
+        clean270 ()
+
+        let (inPlace, inPlaceOutput) =
+          run270 [ "-p:AltCoverInPlace=true" ]
+
+        Assert.That(
+          inPlace,
+          Is.Not.EqualTo 0,
+          "MTP in-place instrumentation should fail"
+        )
+
+        Assert.That(
+          inPlaceOutput,
+          Does.Contain
+            "AltCoverInPlace=true is not currently supported with Microsoft.Testing.Platform"
+        )
+
+        clean270 ()
+
+        let lcov =
+          Path.getFullName "./_Reports/issue270.lcov"
+
+        let cobertura =
+          Path.getFullName "./_Reports/issue270.cobertura.xml"
+
+        [ lcov; cobertura ] |> File.deleteAll
+
+        let separator =
+          string Path.DirectorySeparatorChar
+
+        let packages =
+          Path.getFullName "./RegressionTesting"
+          + separator
+          + separator
+
+        let secondPackage =
+          Path.getFullName "./RegressionTesting/issue270"
+
+        // the form that AltCover.DotNet writes for a list property
+        let packageList =
+          packages + "|" + secondPackage + "|"
+
+        let computed =
+          DotNet.exec
+            (withWorkingDirectoryOnly issue270
+             >> _.WithRedirectOutput(true))
+            "msbuild"
+            ([ "issue270.csproj"
+               "-nologo"
+               "-t:ComputeRunArguments"
+               "-p:TargetFramework=net10.0"
+               "-p:UseAppHost=false"
+               "-p:AltCover=true"
+               "-p:AltCoverPackages=" + packageList
+               "-getProperty:RunArguments" ]
+             |> Args.toWindowsCommandLine)
+
+        let computedOutput =
+          String.Join(Environment.NewLine, computed.Messages @ computed.Errors)
+
+        Assert.That(computed.ExitCode, Is.EqualTo 0, computedOutput)
+
+        // a quoted argument keeps its trailing backslashes only when they are doubled
+        let escaped =
+          if separator = @"\" then
+            packages + separator + separator
+          else
+            packages
+
+        Assert.That(
+          computedOutput,
+          Does.Contain(
+            "-p \""
+            + escaped
+            + "\" -p \""
+            + secondPackage
+            + "\" "
+          ),
+          "each package root should be one argument that keeps its trailing separators"
+        )
+
+        let (managed, _) =
+          run270
+            [ "-f"
+              "net10.0"
+              "-p:UseAppHost=false"
+              "-p:AltCoverLcovReport=" + lcov
+              "-p:AltCoverCobertura=" + cobertura
+              "-p:AltCoverPackages=" + packageList ]
+
+        Assert.That(managed, Is.EqualTo 0, "MTP run without an apphost should pass")
+
+        assertVisits "net10.0"
+        Assert.That(File.Exists lcov, lcov + " should exist")
+        Assert.That(File.Exists cobertura, cobertura + " should exist")))
+
 
   let issue20 =
     (fun () -> // plus added verbosity testing
@@ -6918,7 +7231,7 @@ module Targets =
 
   let issue114 =
     (fun () ->
-      try
+      withPackageCleanup "altcover.api" (fun () ->
         Directory.ensure "./_Issue114"
         Shell.cleanDir ("./_Issue114")
 
@@ -6939,7 +7252,11 @@ module Targets =
           |> Seq.head
 
         // Bump API version
-        Assert.That(pack.Attribute(XName.Get "Include").Value, Is.EqualTo "AltCover.Api")
+        Assert.That(
+          pack.Attribute(XName.Get "Include").Value,
+          Is.EqualTo "AltCover.Api"
+        )
+
         pack.Attribute(XName.Get "VersionOverride").Value <- version
         csproj.Save "./_Issue114/Sample26.fsproj"
         Shell.copy "./_Issue114" (!!"./Samples/Sample26/*.fs")
@@ -6984,21 +7301,11 @@ module Targets =
               .WithAltCoverImportModule()
               .WithAltCoverGetVersion()
             |> testWithCLIArguments)
-          ""
-      finally
-        let folder =
-          (nugetCache @@ "altcover.api") @@ version
-
-        let f' =
-          (nugetCache @@ "altcover.api")
-          @@ ("0.0.0." + version)
-
-        Shell.mkdir folder
-        Shell.rename f' folder)
+          ""))
 
   let issue156 =
     (fun () ->
-      try
+      withPackageCleanup "altcover" (fun () ->
         Directory.ensure "./_Issue156"
         Shell.cleanDir ("./_Issue156")
         Directory.ensure "./_Issue156/Tests"
@@ -7079,13 +7386,7 @@ module Targets =
               cc0
               forceTrueOnly)
             |> testWithCLIArguments)
-          ""
-      finally
-        let folder =
-          (nugetCache @@ "altcover") @@ version
-
-        Shell.mkdir folder
-        Actions.CleanDir folder)
+          ""))
 
   // AOB
 
@@ -7338,7 +7639,13 @@ module Targets =
                Environment.environVar "NUGET_API_TOKEN"
                "--source"
                "https://api.nuget.org/v3/index.json" ])
-            ("NuGet upload failed " + f)))
+            ("NuGet upload failed " + f))
+
+      try
+        preClean ()
+      with
+      | :? IOException
+      | :? UnauthorizedAccessException -> printfn "Clean-up failed, terminating anyway")
 
   let resetColours _ =
     Console.ForegroundColor <- consoleBefore |> fst
