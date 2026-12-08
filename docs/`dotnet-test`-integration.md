@@ -20,7 +20,7 @@ And if you want more control over what happens to the files, then is is still po
 
 ## Microsoft.Testing.Platform
 
-When `global.json` selects `"test": { "runner": "Microsoft.Testing.Platform" }` (.NET 10 SDK or later), `dotnet test` does not run the `VSTest` target. Instead, for each target framework, `/p:AltCover=true` instruments the build output into `__Instrumented_$(TargetFramework)_$(ProjectName)` under `/p:AltCoverOutputRoot` (default `$(TargetDir)`) and runs the test application under `AltCover Runner`, which collects the coverage and applies `/p:AltCoverThreshold` after the application exits. This needs the `altcover` package. `altcover.api` does not include the runner, so with a supported launch it stops the run with an error.
+When `global.json` selects `"test": { "runner": "Microsoft.Testing.Platform" }` (.NET 10 SDK or later), `dotnet test` does not run the `VSTest` target. Instead, for each target framework, `/p:AltCover=true` instruments the build output into `__Instrumented_$(TargetFramework)_$(ProjectName)` under `/p:AltCoverOutputRoot` (default $(TargetDir)`) and runs the test application under `AltCover Runner`, which collects the coverage and applies `/p:AltCoverThreshold` after the application exits. This needs the `altcover` package. `altcover.api` does not include the runner, so with a supported launch it stops the run with an error.
 
   * The project must set `IsTestProject` to `true` in the project file or in a `Directory.Build.props` file, because NuGet imports the AltCover build files before `Directory.Build.targets`. `Microsoft.NET.Test.Sdk` sets it, but some test frameworks do not when they run on Microsoft.Testing.Platform. Without it, `/p:AltCover=true` does nothing.
   * Only the default launch of the test application is supported: the apphost, or `dotnet exec` of the target path when `UseAppHost` is `false`. Arguments after the target path are kept. For any other `RunCommand` or `RunArguments` (for example a .NET Framework target), AltCover writes a warning and the tests of that target framework run without coverage.
@@ -30,7 +30,7 @@ When `global.json` selects `"test": { "runner": "Microsoft.Testing.Platform" }` 
   * `dotnet test --list-tests` also runs under `AltCover Runner`. It overwrites the coverage report with the coverage of the discovery run.
   * `dotnet test --test-modules` does not build the project, so AltCover does not run.
   * `dotnet run /p:AltCover=true` on such a project also runs it under `AltCover 
-  
+
 ## Other parameters
 
 * `/p:AltCoverSymbolDirectories=`"pipe `'|'` separated list of paths"

@@ -3,7 +3,9 @@
 A. Start with the Quick Start guide : https://github.com/SteveGilham/altcover/wiki/QuickStart-Guide and 
 read the FAQ : https://github.com/SteveGilham/altcover/wiki/FAQ
 
-# (Indori series release 6)
+# (Indori series release 7)
+
+# 9.1.2 (Indori series release 6)
 
 * [EXPERIMENTAL] Allow AltCover to be used as a test runner for the new Microsoft.Testing.Platform based test frameworks.
   * The project must set `IsTestProject` to `true` in the project file or in a `Directory.Build.props` file, because NuGet imports the AltCover build files before `Directory.Build.targets`. `Microsoft.NET.Test.Sdk` sets it, but some test frameworks do not when they run on Microsoft.Testing.Platform. Without it, `/p:AltCover=true` does nothing.
