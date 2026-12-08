@@ -664,7 +664,7 @@ module Targets =
       let d2 =
         Seq.collect
           (fun d ->
-            Directory.EnumerateDirectories(d, "*pre*", SearchOption.TopDirectoryOnly))
+            Directory.EnumerateDirectories(d, "*stale*", SearchOption.TopDirectoryOnly))
           directories
 
       let tidyTestVersions s =
@@ -5149,31 +5149,18 @@ module Targets =
   let private withPackageCleanup package action =
     let root = nugetCache @@ package
     let folder = root @@ version
-    let backupPrefix = "0.0.0." + version + "-"
-    let started = DateTime.UtcNow.Ticks
+    // don't let replays after failed builds at the same git depth collide
+    let marker =
+      DateTime.UtcNow.Ticks / 1000000L // nearest 0.1 second
+
+    let backup =
+      root
+      @@ ("0.0.0." + version + "-stale" + marker.ToString())
 
     let rec movePackage attempt =
       try
         Shell.mkdir folder
 
-        for directory in Directory.EnumerateDirectories(root, backupPrefix + "*") do
-          let name = Path.GetFileName directory
-
-          match
-            Int64.TryParse(
-              name.Substring(backupPrefix.Length),
-              Globalization.NumberStyles.None,
-              Globalization.CultureInfo.InvariantCulture
-            )
-          with
-          | true, ticks when ticks > 0L && ticks < started ->
-            Directory.Delete(directory, true)
-          | _ -> ()
-
-        // Give replays at the same git depth a fresh destination.
-        let backup =
-          root
-          @@ (backupPrefix + DateTime.UtcNow.Ticks.ToString())
 
         Shell.rename backup folder
       with
